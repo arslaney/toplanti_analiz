@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Toplantı Analiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #0a0a0a;
+  --s:     #131313;
+  --card:  #1a1a1a;
+  --b:     #262626;
+  --b2:    #303030;
+  --acc:   #e8ff47;
+  --acc2:  #ff4757;
+  --green: #2ecc71;
+  --amber: #f39c12;
+  --blue:  #3498db;
+  --t:     #f5f2ed;
+  --t2:    #a8a49e;
+  --t3:    #5a5650;
+  --font:  'Outfit', sans-serif;
+  --mono:  'JetBrains Mono', monospace;
+  --r:     14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--t);
+  font-family: var(--font);
+  min-height: 100svh;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 60px;
+}
+
+/* ─── GRAIN OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: .35;
+}
+
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 16px;
+  position: relative; z-index: 1;
+}
+
+/* ─── HEADER ─── */
+.header {
+  padding: 28px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--b);
+  margin-bottom: 28px;
+}
+.logo-mark {
+  width: 44px; height: 44px;
+  background: var(--acc);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  box-shadow: 0 0 20px rgba(232,255,71,.15);
+}
+.header-text h1 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--t);
+}
+.header-text p {
+  font-size: 12px;
+  color: var(--t3);
+  margin-top: 2px;
+  font-family: var(--mono);
+}
+
+/* ─── UPLOAD AREA ─── */
+.upload-zone {
+  background: var(--s);
+  border: 1.5px dashed var(--b2);
+  border-radius: var(--r);
+  padding: 36px 20px 28px;
+  text-align: center;
+  transition: border-color .2s, background .2s;
+  position: relative;
+  margin-bottom: 16px;
+}
+.upload-zone.drag {
+  border-color: var(--acc);
+  background: rgba(232,255,71,.04);
+}
+.upload-zone.selected {
+  border-color: var(--green);
+  border-style: solid;
+  background: rgba(46,204,113,.03);
+}
+.uz-icon {
+  font-size: 38px;
+  display: block;
+  margin-bottom: 12px;
+  filter: grayscale(1) opacity(.6);
+  transition: filter .2s;
+}
+.upload-zone.selected .uz-icon { filter: none; }
+.uz-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--t);
+}
+.uz-sub {
+  font-size: 12px;
+  color: var(--t3);
+  font-family: var(--mono);
+  margin-bottom: 20px;
+}
+.uz-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0;
+}
+.uz-divider::before, .uz-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--b);
+}
+.uz-divider span {
+  font-size: 11px; color: var(--t3); font-family: var(--mono);
+}
+.file-input-wrap {
+  display: inline-block;
+  position: relative;
+}
+.file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--acc);
+  color: #0a0a0a;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 10px;
+  padding: 11px 24px;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: opacity .15s;
+}
+.file-label:active { opacity: .8; }
+#file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  font-size: 0;
+}
+.file-name {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  background: var(--card);
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--green);
+}
+.file-name.show { display: flex; }
+.file-name-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ─── START BTN ─── */
+#btn-start {
+  width: 100%;
+  background: var(--acc);
+  color: #0a0a0a;
+  border: none;
+  border-radius: var(--r);
+  padding: 15px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: opacity .15s, transform .1s;
+  margin-bottom: 24px;
+  display: none;
+}
+#btn-start:active { opacity: .85; transform: scale(.99); }
+#btn-start:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ─── PROGRESS ─── */
+#progress { display: none; margin-bottom: 24px; }
+.step-list { display: flex; flex-direction: column; gap: 8px; }
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  background: var(--s);
+  border: 1px solid var(--b);
+  border-radius: var(--r);
+  transition: all .25s;
+}
+.step.active { border-color: var(--amber); background: rgba(243,156,18,.04); }
+.step.done   { border-color: var(--green); background: rgba(46,204,113,.04); }
+.step.err    { border-color: var(--acc2); background: rgba(255,71,87,.04); }
+.step-num {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--b);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--t3);
+  flex-shrink: 0; transition: all .25s;
+}
+.step.active .step-num { background: var(--amber); border-color: var(--amber); color: #0a0a0a; }
+.step.done   .step-num { background: var(--green);  border-color: var(--green);  color: #0a0a0a; }
+.step.done   .step-num::after { content: '✓'; }
+.step.active .step-num-text { display: none; }
+.step.done   .step-num-text { display: none; }
+.step-body { flex: 1; min-width: 0; }
+.step-title { font-size: 13px; font-weight: 700; }
+.step-detail { font-size: 11px; font-family: var(--mono); color: var(--t3); margin-top: 3px; }
+.step-bar { height: 2px; background: var(--b); border-radius: 1px; margin-top: 7px; overflow: hidden; }
+.step-bar-fill { height: 100%; width: 0%; border-radius: 1px; background: var(--amber); transition: width .3s; }
+.step.done .step-bar-fill { background: var(--green); width: 100%; }
+.spin {
+  width: 16px; height: 16px;
+  border: 2px solid var(--b2);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0; display: none;
+}
+.step.active .spin { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── RESULTS ─── */
+#results { display: none; }
+.ok-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(46,204,113,.1);
+  border: 1px solid rgba(46,204,113,.3);
+  color: var(--green);
+  font-size: 11px; font-family: var(--mono);
+  border-radius: 20px; padding: 5px 12px;
+  margin-bottom: 14px;
+}
+.ok-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.r-title { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+.r-meta  { font-size: 12px; font-family: var(--mono); color: var(--t3); margin-bottom: 20px; }
+
+.topics-row {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px;
+}
+.topic-tag {
+  font-size: 11px; font-family: var(--mono);
+  background: var(--card); border: 1px solid var(--b);
+  border-radius: 6px; padding: 4px 10px; color: var(--t2);
+}
+
+.panel {
+  background: var(--s);
+  border: 1px solid var(--b);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 15px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s;
+}
+.panel-head:active { background: var(--card); }
+.panel-icon {
+  width: 30px; height: 30px;
+  background: var(--card); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.panel-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--t3); flex: 1;
+}
+.panel-count {
+  font-size: 11px; font-family: var(--mono); color: var(--t3);
+  background: var(--card); border: 1px solid var(--b);
+  border-radius: 8px; padding: 2px 8px;
+}
+.panel-chevron { font-size: 11px; color: var(--t3); transition: transform .2s; }
+.panel.open .panel-chevron { transform: rotate(180deg); }
+.panel-body { padding: 14px 15px; border-top: 1px solid var(--b); display: none; }
+.panel.open .panel-body { display: block; }
+
+.summary-text {
+  font-family: var(--mono); font-size: 13px;
+  line-height: 1.8; color: var(--t2);
+}
+.task-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--b);
+}
+.task-item:last-child { border: none; }
+.task-cb {
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--b2);
+  border-radius: 5px; flex-shrink: 0;
+  cursor: pointer; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s; background: var(--card);
+}
+.task-cb.done { background: var(--green); border-color: var(--green); }
+.task-cb.done::after { content: '✓'; color: #0a0a0a; font-size: 11px; font-weight: 800; }
+.task-body { flex: 1; }
+.task-text {
+  font-family: var(--mono); font-size: 13px;
+  line-height: 1.5; color: var(--t);
+}
+.task-text.done { text-decoration: line-through; color: var(--t3); }
+.task-tags { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.ttag {
+  font-size: 10px; font-family: var(--mono);
+  border-radius: 5px; padding: 2px 7px; border: 1px solid;
+}
+.ttag-who  { color: var(--blue);  border-color: rgba(52,152,219,.35); background: rgba(52,152,219,.07); }
+.ttag-date { color: var(--amber); border-color: rgba(243,156,18,.35); background: rgba(243,156,18,.07); }
+.ttag-high { color: var(--acc2);  border-color: rgba(255,71,87,.35);  background: rgba(255,71,87,.07); }
+.ttag-mid  { color: var(--amber); border-color: rgba(243,156,18,.25); background: rgba(243,156,18,.05); }
+.ttag-low  { color: var(--t3);    border-color: var(--b);             background: var(--card); }
+
+.decision-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--b);
+}
+.decision-item:last-child { border: none; }
+.dec-bullet { width: 8px; height: 8px; background: var(--acc); border-radius: 2px; flex-shrink: 0; margin-top: 5px; }
+.dec-text { font-family: var(--mono); font-size: 13px; color: var(--t2); line-height: 1.6; }
+
+.tr-text {
+  font-family: var(--mono); font-size: 12px;
+  color: var(--t3); line-height: 1.8;
+  max-height: 240px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word;
+}
+.tr-text::-webkit-scrollbar { width: 3px; }
+.tr-text::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+
+.action-row { display: flex; gap: 8px; margin-top: 20px; }
+.btn-out {
+  flex: 1; background: var(--s); border: 1px solid var(--b);
+  color: var(--t); font-family: var(--font); font-size: 13px;
+  font-weight: 700; border-radius: var(--r); padding: 12px;
+  cursor: pointer; transition: background .15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-out:active { background: var(--card); }
+.btn-prim {
+  flex: 1; background: var(--acc); border: none; color: #0a0a0a;
+  font-family: var(--font); font-size: 13px; font-weight: 800;
+  border-radius: var(--r); padding: 12px;
+  cursor: pointer; transition: opacity .15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-prim:active { opacity: .8; }
+
+/* ─── NOTICE ─── */
+.notice {
+  background: rgba(232,255,71,.05);
+  border: 1px solid rgba(232,255,71,.15);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: rgba(232,255,71,.7);
+  line-height: 1.6;
+  font-family: var(--mono);
+}
+.notice strong { color: var(--acc); }
+
+/* ─── TOAST ─── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--card); border: 1px solid var(--b2);
+  color: var(--t); font-size: 13px; font-weight: 600;
+  border-radius: 24px; padding: 10px 20px;
+  z-index: 999; opacity: 0; pointer-events: none;
+  transition: opacity .25s; white-space: nowrap; max-width: 90vw;
+}
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo-mark">🎙</div>
+    <div class="header-text">
+      <h1>Toplantı Analiz</h1>
+      <p>Whisper API + Claude · 1 saate kadar</p>
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong>Kurulum:</strong> Vercel'de <code>OPENAI_API_KEY</code> ve <code>ANTHROPIC_API_KEY</code> ortam değişkenlerini tanımla. 1 saatlik toplantı ~$0.40 tutar.
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="upload-zone" id="dz"
+    ondragover="event.preventDefault();this.classList.add('drag')"
+    ondragleave="this.classList.remove('drag')"
+    ondrop="handleDrop(event)">
+    <span class="uz-icon" id="uz-icon">🎵</span>
+    <div class="uz-title" id="uz-title">Ses kaydını bırak</div>
+    <div class="uz-sub">M4A · MP3 · WAV · OGG — maks 200MB</div>
+    <div class="uz-divider"><span>veya</span></div>
+    <div class="file-input-wrap">
+      <span class="file-label">📁 Dosya Seç</span>
+      <input type="file" id="file-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm"
+        onchange="selectFile(this.files[0])">
+    </div>
+    <div class="file-name" id="file-name">
+      <span>✅</span>
+      <span class="file-name-text" id="file-name-text"></span>
+    </div>
+  </div>
+
+  <button id="btn-start" onclick="startAnalysis()">Analizi Başlat →</button>
+
+  <!-- PROGRESS -->
+  <div id="progress">
+    <div class="step-list">
+      <div class="step" id="s1">
+        <div class="step-num"><span class="step-num-text">1</span></div>
+        <div class="step-body">
+          <div class="step-title">Ses hazırlanıyor</div>
+          <div class="step-detail" id="s1d">Dosya okunuyor...</div>
+          <div class="step-bar"><div class="step-bar-fill" id="pb1"></div></div>
+        </div>
+        <div class="spin"></div>
+      </div>
+      <div class="step" id="s2">
+        <div class="step-num"><span class="step-num-text">2</span></div>
+        <div class="step-body">
+          <div class="step-title">Transkripsiyon</div>
+          <div class="step-detail" id="s2d">Bekliyor...</div>
+          <div class="step-bar"><div class="step-bar-fill" id="pb2"></div></div>
+        </div>
+        <div class="spin"></div>
+      </div>
+      <div class="step" id="s3">
+        <div class="step-num"><span class="step-num-text">3</span></div>
+        <div class="step-body">
+          <div class="step-title">Claude ile analiz</div>
+          <div class="step-detail" id="s3d">Bekliyor...</div>
+        </div>
+        <div class="spin"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results"></div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const CHUNK_MINS = 10; // 10-minute chunks → ~19MB WAV each
+let selectedFile = null;
+
+// ── DRAG & DROP ──
+window.handleDrop = (e) => {
+  e.preventDefault();
+  document.getElementById('dz').classList.remove('drag');
+  if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
+};
+
+window.selectFile = (file) => {
+  if (!file) return;
+  selectedFile = file;
+  const mb = (file.size / 1024 / 1024).toFixed(1);
+  document.getElementById('dz').classList.add('selected');
+  document.getElementById('uz-icon').textContent = '🎵';
+  document.getElementById('uz-title').textContent = file.name;
+  const fn = document.getElementById('file-name');
+  fn.classList.add('show');
+  document.getElementById('file-name-text').textContent = `${file.name} · ${mb} MB`;
+  document.getElementById('btn-start').style.display = 'block';
+};
+
+// ── WAV ENCODER ──
+function encodeWAV(samples, sampleRate) {
+  const len = samples.length;
+  const buf = new ArrayBuffer(44 + len * 2);
+  const v   = new DataView(buf);
+  const ws  = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); ws(8, 'WAVE');
+  ws(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  ws(36, 'data'); v.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return buf;
+}
+
+// ── STEP HELPERS ──
+function ss(id, state, detail) {
+  const el = document.getElementById(id);
+  el.classList.remove('active', 'done', 'err');
+  if (state) el.classList.add(state);
+  if (detail !== undefined) document.getElementById(id.replace('s', 's') + 'd').textContent = detail;
+}
+function sd(id, txt) { document.getElementById(id).textContent = txt; }
+function sp(id, pct) { const el = document.getElementById(id); if (el) el.style.width = pct + '%'; }
+
+// ── MAIN ──
+window.startAnalysis = async () => {
+  if (!selectedFile) return;
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('progress').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // ── STEP 1: Decode & chunk ──
+  ss('s1', 'active', 'Ses dosyası okunuyor...');
+  let chunks = [];
+  try {
+    const arrayBuf = await selectedFile.arrayBuffer();
+    const actx = new AudioContext({ sampleRate: 16000 });
+    sp('pb1', 20); sd('s1d', 'Ses dekode ediliyor...');
+    const decoded = await actx.decodeAudioData(arrayBuf);
+    sp('pb1', 60);
+
+    const sr       = decoded.sampleRate;
+    const channel  = decoded.getChannelData(0);
+    const CHUNK_SZ = sr * CHUNK_MINS * 60;
+    const total    = Math.ceil(channel.length / CHUNK_SZ);
+
+    sd('s1d', `${total} parçaya bölünüyor (her biri ~${CHUNK_MINS} dk)...`);
+    for (let i = 0; i < total; i++) {
+      const slice = channel.slice(i * CHUNK_SZ, (i + 1) * CHUNK_SZ);
+      const wav   = encodeWAV(slice, sr);
+      const b64   = btoa(String.fromCharCode(...new Uint8Array(wav)));
+      chunks.push({ b64, index: i, total });
+      sp('pb1', 60 + Math.round((i + 1) / total * 40));
+    }
+    ss('s1', 'done', `${total} parça hazır (${(selectedFile.size / 1024 / 1024).toFixed(1)} MB) ✓`);
+  } catch (e) {
+    ss('s1', 'err', 'Hata: ' + e.message); return;
+  }
+
+  // ── STEP 2: Transcribe chunks ──
+  ss('s2', 'active', `0/${chunks.length} parça gönderildi`);
+  let fullTranscript = '';
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      sp('pb2', Math.round((i / chunks.length) * 100));
+      sd('s2d', `Parça ${i + 1}/${chunks.length} Whisper'a gönderiliyor...`);
+      const res = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioBase64: chunks[i].b64, mimeType: 'audio/wav', chunkIndex: i })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      fullTranscript += (data.transcript || '') + ' ';
+      sp('pb2', Math.round(((i + 1) / chunks.length) * 100));
+    }
+    ss('s2', 'done', `${fullTranscript.trim().split(' ').length} kelime transkribe edildi ✓`);
+  } catch (e) {
+    ss('s2', 'err', 'Hata: ' + e.message); return;
+  }
+
+  // ── STEP 3: Analyze ──
+  ss('s3', 'active', 'Özet ve görevler çıkarılıyor...');
+  let analysis;
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: fullTranscript.trim(), filename: selectedFile.name.replace(/\.\w+$/, '') })
+    });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error || `HTTP ${res.status}`); }
+    const data = await res.json();
+    analysis = data.analysis;
+    ss('s3', 'done', 'Analiz tamamlandı ✓');
+  } catch (e) {
+    ss('s3', 'err', 'Hata: ' + e.message);
+    analysis = { baslik: selectedFile.name.replace(/\.\w+$/, ''), ozet: 'Analiz başarısız.', gorevler: [], kararlar: [], katilimcilar: [], konular: [] };
+  }
+
+  renderResults(analysis, fullTranscript.trim());
+};
+
+// ── RENDER RESULTS ──
+function renderResults(a, transcript) {
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+  window._rd = { a, transcript };
+
+  const tasks     = a.gorevler    || [];
+  const decisions = a.kararlar    || [];
+  const topics    = a.konular     || [];
+  const people    = a.katilimcilar|| [];
+
+  const topicsHtml = topics.map(t => `<span class="topic-tag">${esc(t)}</span>`).join('');
+
+  const tasksHtml = tasks.length
+    ? tasks.map((t, i) => {
+        const pc = t.oncelik === 'yüksek' ? 'ttag-high' : t.oncelik === 'orta' ? 'ttag-mid' : 'ttag-low';
+        return `<div class="task-item">
+          <div class="task-cb" onclick="this.classList.toggle('done');this.nextElementSibling.querySelector('.task-text').classList.toggle('done')"></div>
+          <div class="task-body">
+            <div class="task-text">${esc(t.metin)}</div>
+            <div class="task-tags">
+              ${t.kim       ? `<span class="ttag ttag-who">👤 ${esc(t.kim)}</span>` : ''}
+              ${t.son_tarih ? `<span class="ttag ttag-date">📅 ${esc(t.son_tarih)}</span>` : ''}
+              ${t.oncelik   ? `<span class="ttag ${pc}">● ${esc(t.oncelik)}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div style="font-family:var(--mono);font-size:12px;color:var(--t3);padding:4px 0">Belirgin görev tespit edilemedi.</div>';
+
+  const decisionsHtml = decisions.map(d =>
+    `<div class="decision-item"><div class="dec-bullet"></div><div class="dec-text">${esc(d)}</div></div>`
+  ).join('');
+
+  res.innerHTML = `
+    <div class="ok-badge"><div class="ok-dot"></div> Analiz tamamlandı</div>
+    <div class="r-title">${esc(a.baslik || 'Toplantı')}</div>
+    <div class="r-meta">
+      👥 ${esc(people.join(', ') || '—')} &nbsp;·&nbsp;
+      ${transcript.split(' ').length} kelime transkript
+    </div>
+    ${topicsHtml ? `<div class="topics-row">${topicsHtml}</div>` : ''}
+
+    <div class="panel open" id="p-ozet">
+      <div class="panel-head" onclick="tog('p-ozet')">
+        <div class="panel-icon">📋</div>
+        <div class="panel-label">Özet</div>
+        <div class="panel-chevron">▾</div>
+      </div>
+      <div class="panel-body">
+        <div class="summary-text">${esc(a.ozet || '—')}</div>
+      </div>
+    </div>
+
+    <div class="panel open" id="p-tasks">
+      <div class="panel-head" onclick="tog('p-tasks')">
+        <div class="panel-icon">✅</div>
+        <div class="panel-label">Görevler & Aksiyonlar</div>
+        <div class="panel-count">${tasks.length}</div>
+        <div class="panel-chevron">▾</div>
+      </div>
+      <div class="panel-body">${tasksHtml}</div>
+    </div>
+
+    ${decisionsHtml ? `
+    <div class="panel open" id="p-dec">
+      <div class="panel-head" onclick="tog('p-dec')">
+        <div class="panel-icon">📌</div>
+        <div class="panel-label">Alınan Kararlar</div>
+        <div class="panel-count">${decisions.length}</div>
+        <div class="panel-chevron">▾</div>
+      </div>
+      <div class="panel-body">${decisionsHtml}</div>
+    </div>` : ''}
+
+    <div class="panel" id="p-tr">
+      <div class="panel-head" onclick="tog('p-tr')">
+        <div class="panel-icon">💬</div>
+        <div class="panel-label">Tam Transkript</div>
+        <div class="panel-count">${transcript.split(' ').length} kelime</div>
+        <div class="panel-chevron">▾</div>
+      </div>
+      <div class="panel-body">
+        <div class="tr-text">${esc(transcript)}</div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-out" onclick="exportTxt()">📄 TXT İndir</button>
+      <button class="btn-prim" onclick="location.reload()">+ Yeni Analiz</button>
+    </div>
+  `;
+
+  setTimeout(() => res.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+window.tog = (id) => {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+};
+
+window.exportTxt = () => {
+  const { a, transcript } = window._rd;
+  let txt = `TOPLANTI NOTU\n${'═'.repeat(55)}\n`;
+  txt += `Başlık: ${a.baslik}\n`;
+  txt += `Katılımcılar: ${(a.katilimcilar || []).join(', ')}\n`;
+  txt += `Konular: ${(a.konular || []).join(', ')}\n\n`;
+  txt += `ÖZET\n${'─'.repeat(55)}\n${a.ozet}\n\n`;
+  txt += `GÖREVLER & AKSİYONLAR\n${'─'.repeat(55)}\n`;
+  (a.gorevler || []).forEach((t, i) => {
+    txt += `${i + 1}. ${t.metin}`;
+    if (t.kim) txt += `\n   Sorumlu: ${t.kim}`;
+    if (t.son_tarih) txt += `\n   Tarih: ${t.son_tarih}`;
+    if (t.oncelik) txt += `\n   Öncelik: ${t.oncelik}`;
+    txt += '\n\n';
+  });
+  if ((a.kararlar || []).length) {
+    txt += `ALINAN KARARLAR\n${'─'.repeat(55)}\n`;
+    a.kararlar.forEach((k, i) => txt += `${i + 1}. ${k}\n`);
+    txt += '\n';
+  }
+  txt += `TRANSKRIPT\n${'─'.repeat(55)}\n${transcript}`;
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const el   = document.createElement('a');
+  el.href = url;
+  el.download = (a.baslik || 'toplanti').replace(/\s+/g, '_').replace(/[^\w_-]/g, '') + '.txt';
+  el.click();
+  URL.revokeObjectURL(url);
+  toast('📄 Dosya indirildi');
+};
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
